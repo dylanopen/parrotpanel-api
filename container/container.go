@@ -1,9 +1,6 @@
 package container
 
 import (
-	"fmt"
-	"os"
-
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/thanhpk/randstr"
 	"go.podman.io/common/libnetwork/types"
@@ -71,8 +68,7 @@ func (container *Container) CreatePod() error {
 	containerSpec := container.CreateContainerSpec()
 	createResult, err := containers.CreateWithSpec(conn, containerSpec, nil)
 	if err != nil {
-		fmt.Println(err)
-		os.Exit(1)
+		panic(err)
 	}
 
 	container.PodmanId = createResult.ID

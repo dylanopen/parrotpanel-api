@@ -25,43 +25,52 @@ type Container struct {
 	PodmanId                string
 }
 
-func (container *Container) CreatePod() error {
+func (container *Container) PullImage() error {
 	conn := podman.TryConnection()
-
 	_, err := images.Pull(conn, container.ImagePath, nil)
 	if err != nil {
 		return err
 	}
+	return nil
+}
 
-	s := specgen.NewSpecGenerator(container.ImagePath, false)
-	s.Name = container.Id
-	s.ResourceLimits = &specs.LinuxResources{
+func (container *Container) CreatePod() error {
+	err := container.PullImage()
+	if err != nil {
+		return err
+	}
+
+	conn := podman.TryConnection()
+
+	continerSpec := specgen.NewSpecGenerator(container.ImagePath, false)
+	continerSpec.Name = container.Id
+	continerSpec.ResourceLimits = &specs.LinuxResources{
 		Memory: &specs.LinuxMemory{
 			Limit: &container.MemoryLimitBytes,
 		},
 	}
-	s.Command = []string{"/bin/sh", "-c", container.StartupCommand}
-	s.PortMappings = []types.PortMapping{}
+	continerSpec.Command = []string{"/bin/sh", "-c", container.StartupCommand}
+	continerSpec.PortMappings = []types.PortMapping{}
 	for _, port := range container.PortBindings {
-		s.PortMappings = append(s.PortMappings, types.PortMapping{
+		continerSpec.PortMappings = append(continerSpec.PortMappings, types.PortMapping{
 			HostPort:      port,
 			ContainerPort: port,
 		})
 	}
 	if container.RestartOnExitEnabled {
-		s.RestartPolicy = "on-failure"
+		continerSpec.RestartPolicy = "on-failure"
 	} else {
-		s.RestartPolicy = "no"
+		continerSpec.RestartPolicy = "no"
 	}
-	s.RestartRetries = &container.RestartOnExitMaxRetries
+	continerSpec.RestartRetries = &container.RestartOnExitMaxRetries
 
-	r, err := containers.CreateWithSpec(conn, s, nil)
+	createResult, err := containers.CreateWithSpec(conn, continerSpec, nil)
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)
 	}
 
-	container.PodmanId = r.ID
+	container.PodmanId = createResult.ID
 
 	return nil
 }

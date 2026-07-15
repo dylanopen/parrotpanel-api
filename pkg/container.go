@@ -1,6 +1,8 @@
 package pkg
 
 import (
+	"fmt"
+
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"github.com/thanhpk/randstr"
 	"go.podman.io/common/libnetwork/types"
@@ -70,8 +72,12 @@ func (container *Container) AddRandomPortBinding() {
 	container.PortBindings = append(container.PortBindings, GetAllocatablePort())
 }
 
-func (container *Container) AddPortBinding(port uint16) {
+func (container *Container) AddPortBinding(port uint16) error {
+	if !IsPortAllocatable(port) {
+		return fmt.Errorf("port %d is not allocatable", port)
+	}
 	container.PortBindings = append(container.PortBindings, port)
+	return nil
 }
 
 func (container *Container) CreatePod() error {

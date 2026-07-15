@@ -23,15 +23,25 @@ type Container struct {
 	PodmanId                string
 }
 
-var Containers map[string]*Container
+var Containers map[string]*Container = make(map[string]*Container)
 
-func GetContainer(id string) *Container {
-	return Containers[id]
+func GetContainer(id string) (*Container, error) {
+	container := Containers[id]
+	if container == nil {
+		return nil, fmt.Errorf("container not found")
+	}
+	return container, nil
 }
 
 func AddContainer(container *Container) {
 	Containers[container.Id] = container
 }
+
+func GenerateId() string {
+	return randstr.Hex(8)
+}
+
+// Container methods:
 
 func (container *Container) PullImage() error {
 	conn := TryConnection()
@@ -91,7 +101,7 @@ func (container *Container) CreatePod() error {
 	containerSpec := container.CreateContainerSpec()
 	createResult, err := containers.CreateWithSpec(conn, containerSpec, nil)
 	if err != nil {
-		panic(err)
+		return err
 	}
 
 	container.PodmanId = createResult.ID
@@ -99,6 +109,7 @@ func (container *Container) CreatePod() error {
 	return nil
 }
 
-func GenerateId() string {
-	return randstr.Hex(8)
+func (container *Container) Start() error {
+	conn := TryConnection()
+	return containers.Start(conn, container.PodmanId, nil)
 }

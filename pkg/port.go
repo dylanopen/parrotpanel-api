@@ -2,6 +2,8 @@ package pkg
 
 import (
 	"math/rand/v2"
+
+	"panel.dylancode.dev/config"
 )
 
 func IsPortAllocatable(port uint16) bool {
@@ -16,7 +18,7 @@ func IsPortAllocatable(port uint16) bool {
 }
 
 func GetAllocatablePort() uint16 {
-	newPort := uint16(rand.IntN(int(Config.Port.Maximum-Config.Port.Minimum)) + int(Config.Port.Minimum))
+	newPort := uint16(rand.IntN(int(config.Config.Port.Maximum-config.Config.Port.Minimum)) + int(config.Config.Port.Minimum))
 	if IsPortAllocatable(newPort) {
 		return newPort
 	}

@@ -8,12 +8,12 @@ import (
 	"panel.dylancode.dev/pkg"
 )
 
-type HandleContainerRequest struct {
+type HandleContainerCreateRequest struct {
 	Container pkg.ContainerRequest
 }
 
 func HandleContainerCreate(w http.ResponseWriter, r *http.Request) {
-	var req HandleContainerRequest
+	var req HandleContainerCreateRequest
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil {
 		http.Error(w, "Invalid request", http.StatusBadRequest)
@@ -21,23 +21,24 @@ func HandleContainerCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	newContainer := req.Container.Process()
+	cont := req.Container.Process()
 
-	// 1. Perform the infrastructure creation FIRST
-	err = newContainer.CreatePod()
+	err = cont.CreatePod()
 	if err != nil {
-		http.Error(w, "Failed to create the container. More details have been logged to stderr.", http.StatusInternalServerError)
+		http.Error(w, "Failed to create the container. More details have been logged on the server.", http.StatusInternalServerError)
 		fmt.Println("Error handling /container/create while creating pod:", err)
 		return
 	}
 
-	// 2. Only write success headers and body if CreatePod succeeded
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 
-	err = json.NewEncoder(w).Encode(newContainer)
+	pkg.AddContainer(&cont)
+
+	err = json.NewEncoder(w).Encode(cont)
 	if err != nil {
 		fmt.Println("Error handling /container/create while encoding response:", err)
+		http.Error(w, "Error handling /container/create while encoding response. More details have been logged on the server.", http.StatusInternalServerError)
 		return
 	}
 }

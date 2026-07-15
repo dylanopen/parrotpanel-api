@@ -34,6 +34,32 @@ func (container *Container) PullImage() error {
 	return nil
 }
 
+func (container *Container) CreateContainerSpec() *specgen.SpecGenerator {
+	containerSpec := specgen.NewSpecGenerator(container.ImagePath, false)
+	containerSpec.Name = container.Id
+	containerSpec.ResourceLimits = &specs.LinuxResources{
+		Memory: &specs.LinuxMemory{
+			Limit: &container.MemoryLimitBytes,
+		},
+	}
+	containerSpec.Command = []string{"/bin/sh", "-c", container.StartupCommand}
+	containerSpec.PortMappings = []types.PortMapping{}
+	for _, port := range container.PortBindings {
+		containerSpec.PortMappings = append(containerSpec.PortMappings, types.PortMapping{
+			HostPort:      port,
+			ContainerPort: port,
+		})
+	}
+	if container.RestartOnExitEnabled {
+		containerSpec.RestartPolicy = "on-failure"
+	} else {
+		containerSpec.RestartPolicy = "no"
+	}
+	containerSpec.RestartRetries = &container.RestartOnExitMaxRetries
+
+	return containerSpec
+}
+
 func (container *Container) CreatePod() error {
 	err := container.PullImage()
 	if err != nil {
@@ -42,29 +68,8 @@ func (container *Container) CreatePod() error {
 
 	conn := podman.TryConnection()
 
-	continerSpec := specgen.NewSpecGenerator(container.ImagePath, false)
-	continerSpec.Name = container.Id
-	continerSpec.ResourceLimits = &specs.LinuxResources{
-		Memory: &specs.LinuxMemory{
-			Limit: &container.MemoryLimitBytes,
-		},
-	}
-	continerSpec.Command = []string{"/bin/sh", "-c", container.StartupCommand}
-	continerSpec.PortMappings = []types.PortMapping{}
-	for _, port := range container.PortBindings {
-		continerSpec.PortMappings = append(continerSpec.PortMappings, types.PortMapping{
-			HostPort:      port,
-			ContainerPort: port,
-		})
-	}
-	if container.RestartOnExitEnabled {
-		continerSpec.RestartPolicy = "on-failure"
-	} else {
-		continerSpec.RestartPolicy = "no"
-	}
-	continerSpec.RestartRetries = &container.RestartOnExitMaxRetries
-
-	createResult, err := containers.CreateWithSpec(conn, continerSpec, nil)
+	containerSpec := container.CreateContainerSpec()
+	createResult, err := containers.CreateWithSpec(conn, containerSpec, nil)
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)

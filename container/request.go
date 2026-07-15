@@ -5,7 +5,7 @@ type ContainerRequest struct {
 	MemoryLimitBytes        int64
 	ImagePath               string
 	RestartOnExitEnabled    bool
-	RestartOnExitMaxRetries int32
+	RestartOnExitMaxRetries uint
 	StartupCommand          string
 }
 

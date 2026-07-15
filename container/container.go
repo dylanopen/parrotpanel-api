@@ -22,6 +22,16 @@ type Container struct {
 	PodmanId                string
 }
 
+var Containers map[string]*Container
+
+func GetContainer(id string) *Container {
+	return Containers[id]
+}
+
+func AddContainer(container *Container) {
+	Containers[container.Id] = container
+}
+
 func (container *Container) PullImage() error {
 	conn := podman.TryConnection()
 	_, err := images.Pull(conn, container.ImagePath, nil)

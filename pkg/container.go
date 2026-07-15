@@ -1,4 +1,4 @@
-package container
+package pkg
 
 import (
 	"github.com/opencontainers/runtime-spec/specs-go"
@@ -7,7 +7,6 @@ import (
 	"go.podman.io/podman/v6/pkg/bindings/containers"
 	"go.podman.io/podman/v6/pkg/bindings/images"
 	"go.podman.io/podman/v6/pkg/specgen"
-	"panel.dylancode.dev/podman"
 )
 
 type Container struct {
@@ -33,7 +32,7 @@ func AddContainer(container *Container) {
 }
 
 func (container *Container) PullImage() error {
-	conn := podman.TryConnection()
+	conn := TryConnection()
 	_, err := images.Pull(conn, container.ImagePath, nil)
 	if err != nil {
 		return err
@@ -67,13 +66,21 @@ func (container *Container) CreateContainerSpec() *specgen.SpecGenerator {
 	return containerSpec
 }
 
+func (container *Container) AddRandomPortBinding() {
+	container.PortBindings = append(container.PortBindings, GetAllocatablePort())
+}
+
+func (container *Container) AddPortBinding(port uint16) {
+	container.PortBindings = append(container.PortBindings, port)
+}
+
 func (container *Container) CreatePod() error {
 	err := container.PullImage()
 	if err != nil {
 		return err
 	}
 
-	conn := podman.TryConnection()
+	conn := TryConnection()
 
 	containerSpec := container.CreateContainerSpec()
 	createResult, err := containers.CreateWithSpec(conn, containerSpec, nil)

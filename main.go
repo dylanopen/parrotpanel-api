@@ -5,19 +5,19 @@ import (
 	"net/http"
 	"strconv"
 
-	"panel.dylancode.dev/config"
+	"panel.dylancode.dev/pkg"
 )
 import "panel.dylancode.dev/route"
 
 func main() {
-	config.Config = config.LoadConfig()
+	pkg.Config = pkg.LoadConfig()
 
-	log.Println("Starting the ParrotPanel API on localhost, port " + strconv.Itoa(int(config.Config.Port.Api)) + "...")
+	log.Println("Starting the ParrotPanel API on localhost, port " + strconv.Itoa(int(pkg.Config.Port.Api)) + "...")
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("POST /container/create", route.HandleContainerCreate)
 
-	err := http.ListenAndServe(":"+strconv.Itoa(int(config.Config.Port.Api)), mux)
+	err := http.ListenAndServe(":"+strconv.Itoa(int(pkg.Config.Port.Api)), mux)
 	if err != nil {
 		panic(err)
 	}

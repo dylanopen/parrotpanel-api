@@ -1,4 +1,4 @@
-package podman
+package pkg
 
 import (
 	"context"

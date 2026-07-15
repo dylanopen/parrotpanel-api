@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"net/http"
 
-	"panel.dylancode.dev/container"
+	"panel.dylancode.dev/pkg"
 )
 
 type HandleContainerRequest struct {
-	Container container.ContainerRequest
+	Container pkg.ContainerRequest
 }
 
 func HandleContainerCreate(w http.ResponseWriter, r *http.Request) {
